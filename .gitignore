@@ -39,3 +39,5 @@ Thumbs.db
 *.unitypackage
 *.app
 crashlytics-build.properties
+
+.outros/
