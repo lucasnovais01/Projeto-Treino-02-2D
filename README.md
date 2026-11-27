@@ -56,6 +56,90 @@ Assets/
 - **Um único "chefe" do jogo (`GameManager`).** Só ele decide se o jogo está rodando ou se acabou; os outros scripts apenas perguntam ou avisam ele. Isso evita os bugs mais comuns ao reiniciar.
 - **Nomes de código em inglês, comentários em português**, que é o padrão da Unity e dos tutoriais.
 
+## Como funciona por dentro
+
+### A cena `Game` (Hierarchy)
+
+```
+Game
+├── Main Camera        ← câmera 2D (veio do template)
+├── Global Light 2D    ← luz 2D (veio do template)
+├── Ground             ← chão: Sprite + Box Collider 2D
+├── Player             ← jogador: Sprite + Box Collider 2D + Rigidbody 2D + PlayerJump (tag "Player")
+├── ObstacleSpawner    ← invisível, fora da tela à direita: cria obstáculos
+├── GameManager        ← o "chefe" do jogo
+├── GameUI             ← toda a interface (menus e pontuação)
+└── EventSystem        ← faz os cliques do mouse chegarem aos botões
+```
+
+Os obstáculos não ficam na cena: são criados durante o jogo a partir do prefab `Obstacle`.
+
+### GameManager: o "chefe" do jogo
+
+Arquivo: `Scripts/Core/GameManager.cs`. É o **único** que decide em que momento o jogo está:
+
+```
+Menu ──Jogar──► Playing ──Esc──► Paused
+                  │  ▲             │
+                  │  └──Continuar──┘
+                  ▼
+           bateu no obstáculo
+                  │
+                  ▼
+              GameOver ──Jogar de novo (R)──► Playing
+                  │
+                  └──Menu──► Menu
+```
+
+- Os outros scripts **perguntam** (`GameManager.Instance.State`) ou **avisam** (`GameManager.Instance.GameOver()`). O jogador só pula e o gerador só cria obstáculos quando o estado é `Playing`.
+- Quando o estado muda, ele **avisa** quem estiver escutando (o evento `StateChanged`). É assim que a interface sabe qual tela mostrar.
+- **Pausa e Game Over congelam o jogo** com `Time.timeScale = 0` (o tempo do jogo para). Continuar volta para `1`.
+- **Jogar de novo e Menu recarregam a cena.** Isso apaga obstáculos e posições e começa limpo. Uma variável `static` (que sobrevive ao recarregar) lembra se a cena nova deve abrir **já jogando** ou **no menu**.
+- Também cuida dos **atalhos de teclado**: Enter/Espaço no menu, Esc na partida, R no Game Over.
+
+### Pontuação e Top 5
+
+- **Pontuação:** enquanto o estado é `Playing`, o GameManager soma **10 pontos por segundo** (valor *Points Per Second*, ajustável no Inspector do GameManager). A cada ponto novo, avisa a interface (o evento `ScoreChanged`).
+- **Top 5:** arquivo `Scripts/Core/HighScores.cs`. Usa o **PlayerPrefs**, um armazenamento simples da Unity que fica salvo no computador mesmo depois de fechar o jogo. São 5 "gavetas": `HighScore_0` (1º lugar) até `HighScore_4` (5º lugar).
+- **No Game Over**, a pontuação entra na lista, a lista é ordenada do maior para o menor e cortada em 5. O jogo mostra **"NOVO RECORDE!"** (1º lugar) ou **"Entrou no Top 5"**, e destaca a linha em amarelo.
+- Pontuação zero não entra no Top 5.
+
+### GameUI: a interface (uGUI)
+
+Arquivo: `Scripts/UI/GameUI.cs`. Na Hierarchy, o objeto `GameUI` tem esta estrutura:
+
+```
+GameUI                  ← Canvas: a "folha" onde a interface é desenhada, por cima do jogo
+├── HUD                 ← aparece jogando e na pausa
+│   └── ScoreBox        ← canto superior direito
+│       ├── ScoreLabel  ← "PONTOS"
+│       └── ScoreText   ← "00042"
+├── MenuPanel           ← tela inicial
+│   ├── Title           ← nome do jogo
+│   ├── Hint            ← lembrete dos controles
+│   ├── PlayButton      ← JOGAR
+│   ├── QuitButton      ← SAIR
+│   └── HighScoresText  ← Top 5
+├── PausePanel          ← tela de pausa
+│   ├── Title           ← PAUSADO
+│   ├── ResumeButton    ← CONTINUAR
+│   └── MenuButton      ← MENU
+└── GameOverPanel       ← tela de Game Over
+    ├── Title           ← GAME OVER
+    ├── FinalScoreText  ← pontuação da corrida
+    ├── NewRecordText   ← "NOVO RECORDE!" / "Entrou no Top 5"
+    ├── HighScoresText  ← Top 5
+    ├── RetryButton     ← JOGAR DE NOVO (R)
+    └── MenuButton      ← MENU
+```
+
+- **Canvas Scaler:** a interface foi desenhada para 1920×1080 e se ajusta sozinha a outros tamanhos de tela.
+- **Cada tela é um "Panel":** uma imagem escura semitransparente que cobre a tela inteira e impede clicar no jogo atrás. Tem um **Vertical Layout Group**, que empilha os filhos de cima para baixo e centraliza. Um botão novo dentro do painel já entra na fila, sem posicionar à mão.
+- **Cada botão** tem **Image** (fundo amarelo = ação principal, cinza = secundária), **Button** (clareia com o mouse em cima, escurece ao clicar) e um filho **Label** com o texto.
+- **Textos** em **TextMeshPro** (recursos na pasta `Assets/TextMesh Pro`, que precisa ir para o git).
+- **Como as telas trocam:** o GameUI **escuta** o GameManager e, a cada mudança de estado, **liga** só o painel certo (`SetActive`). Os botões fazem o caminho contrário: ao serem clicados, **pedem** a ação ao GameManager (por exemplo, JOGAR chama `StartGame()`). Essa ligação está no `Start()` do GameUI, com `AddListener`.
+- **Cores:** amarelo `#F2B21E` para destaque (botão principal, novo recorde), cinza-azulado para o resto, texto quase branco.
+
 ## Ordem de construção
 
 O jogo fica jogável ao fim de cada passo.
@@ -91,3 +175,11 @@ Antes de usar qualquer asset, **conferir a licença** (se pode usar de graça e 
 > **Física 2D: Rigidbody 2D** (e não o 2D Physics Core). É o sistema clássico da Unity, configurado por componentes no Inspector e usado em quase todos os tutoriais. O Physics Core é mais novo, e nesta versão da Unity (6.3) só funciona por código.
 
 > **Menus: uGUI (Canvas)** (e não o UI Toolkit). Cada botão e texto é um objeto na Hierarchy, visível e editável no Inspector, com textos em TextMeshPro (o mesmo do Projeto 01). O UI Toolkit é mais novo e funciona como um site (arquivos `.uxml` e `.uss`), mas é menos visual para quem está começando.
+
+> **Obstáculo como Trigger + Rigidbody 2D Kinematic.** O Trigger é um sensor: detecta o toque sem empurrar, e o toque vira Game Over. Kinematic faz a gravidade não agir no obstáculo; quem move ele é o script.
+
+> **Recordes: Top 5 no PlayerPrefs.** Mostra mais do que um único recorde e não precisa de arquivo nem de internet. Fica salvo só no computador onde o jogo roda.
+
+> **Reiniciar recarregando a cena** (e não "zerando" cada coisa à mão). Garante que tudo volta ao estado inicial, sem esquecer nenhum obstáculo ou valor.
+
+> **Pausa com `Time.timeScale = 0`.** Congela física, movimento e pontos de uma vez, enquanto os menus continuam funcionando.
