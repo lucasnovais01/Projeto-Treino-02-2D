@@ -35,4 +35,14 @@ public class Obstacle : MonoBehaviour
             Destroy(gameObject);
         }
     }
+
+    // O Collider do obstáculo é um Trigger (sensor): avisa quando algo entra nele.
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        // Encostou no jogador? Bateu, perdeu.
+        if (other.CompareTag("Player") && GameManager.Instance != null)
+        {
+            GameManager.Instance.GameOver();
+        }
+    }
 }

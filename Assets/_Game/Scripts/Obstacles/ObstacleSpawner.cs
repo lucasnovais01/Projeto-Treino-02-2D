@@ -24,6 +24,9 @@ public class ObstacleSpawner : MonoBehaviour
 
     private void Update()
     {
+        // Só cria obstáculos enquanto o jogo está rodando (não no menu, nem no Game Over).
+        if (GameManager.Instance == null || GameManager.Instance.State != GameState.Playing) return;
+
         // Conta o tempo para trás; quando chega a zero, cria um obstáculo.
         timeUntilNext -= Time.deltaTime;
 

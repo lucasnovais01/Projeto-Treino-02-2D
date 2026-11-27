@@ -9,14 +9,18 @@ Jogo 2D de corrida infinita (*endless runner*) feito na Unity, como projeto de t
 - O personagem fica parado no lado esquerdo da tela, e **o mundo é que anda** para a esquerda, o que dá a sensação de que ele corre.
 - Obstáculos aparecem pela direita, em intervalos aleatórios.
 - O jogador **pula** para desviar. **Bateu, perdeu.**
-- A pontuação aumenta com a distância, e **a velocidade sobe aos poucos**. O recorde fica salvo.
+- A pontuação aumenta com a distância, e **a velocidade sobe aos poucos**. As **5 melhores pontuações** ficam salvas.
 
 ## Controles
 
 | Tecla | Ação |
 |---|---|
+| Enter ou Espaço (no menu) | Começar |
 | Espaço ou Seta para cima | Pular |
-| R | Reiniciar depois do Game Over |
+| Esc | Pausar / continuar |
+| R | Jogar de novo depois do Game Over |
+
+Os menus também funcionam com o mouse.
 
 ## Organização do projeto
 
@@ -34,10 +38,12 @@ Assets/
 │   │   ├── World/
 │   │   │   └── GroundScroller.cs       (chão que parece infinito)
 │   │   ├── Core/
-│   │   │   └── GameManager.cs          (estado do jogo: Pronto → Correndo → Fim)
+│   │   │   ├── GameManager.cs          (o "chefe": Menu → Jogando → Pausa → Game Over, e os pontos)
+│   │   │   └── HighScores.cs           (guarda o Top 5 no computador)
 │   │   └── UI/
-│   │       └── GameUI.cs               (pontuação, recorde, tela de Game Over)
-│   ├── Prefabs/                (molde do obstáculo)
+│   │       └── GameUI.cs               (mostra a tela certa: menu, pontuação, pausa, Game Over)
+│   ├── Prefabs/
+│   │   └── Obstacle.prefab     (molde do obstáculo)
 │   ├── Sprites/                (desenhos)
 │   └── Audio/                  (sons)
 └── Settings/                   ← já veio com o template, não mexemos
@@ -57,8 +63,8 @@ O jogo fica jogável ao fim de cada passo.
 - [x] 1. Criar as pastas e a cena `Game`.
 - [x] 2. Chão + personagem (um quadrado por enquanto) que pula com física.
 - [x] 3. Um obstáculo que vem da direita, e depois o gerador de obstáculos.
-- [ ] 4. Bateu → Game Over → tecla para reiniciar.
-- [ ] 5. Pontuação, velocidade aumentando e recorde salvo.
+- [x] 4. Bateu → Game Over → tecla para reiniciar. Junto: menu (tela inicial, pausa e Game Over), pontuação e Top 5 salvo.
+- [ ] 5. Velocidade aumentando aos poucos.
 - [ ] 6. Visual próprio (sprites) e sons.
 
 ## Assets (arte e som)
@@ -83,3 +89,5 @@ Antes de usar qualquer asset, **conferir a licença** (se pode usar de graça e 
 ## Escolhas
 
 > **Física 2D: Rigidbody 2D** (e não o 2D Physics Core). É o sistema clássico da Unity, configurado por componentes no Inspector e usado em quase todos os tutoriais. O Physics Core é mais novo, e nesta versão da Unity (6.3) só funciona por código.
+
+> **Menus: uGUI (Canvas)** (e não o UI Toolkit). Cada botão e texto é um objeto na Hierarchy, visível e editável no Inspector, com textos em TextMeshPro (o mesmo do Projeto 01). O UI Toolkit é mais novo e funciona como um site (arquivos `.uxml` e `.uss`), mas é menos visual para quem está começando.

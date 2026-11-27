@@ -28,6 +28,9 @@ public class PlayerJump : MonoBehaviour
 
     private void Update()
     {
+        // Só pula enquanto o jogo está rodando (não no menu, na pausa ou no Game Over).
+        if (GameManager.Instance == null || GameManager.Instance.State != GameState.Playing) return;
+
         // O Update roda uma vez por frame: é onde lemos o teclado.
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) return;
