@@ -55,7 +55,7 @@ Assets/
 O jogo fica jogável ao fim de cada passo.
 
 - [x] 1. Criar as pastas e a cena `Game`.
-- [ ] 2. Chão + personagem (um quadrado por enquanto) que pula com física.
+- [x] 2. Chão + personagem (um quadrado por enquanto) que pula com física.
 - [ ] 3. Um obstáculo que vem da direita, e depois o gerador de obstáculos.
 - [ ] 4. Bateu → Game Over → tecla para reiniciar.
 - [ ] 5. Pontuação, velocidade aumentando e recorde salvo.
@@ -77,3 +77,9 @@ Antes de usar qualquer asset, **conferir a licença** (se pode usar de graça e 
 - Unity **6000.3.29f1** (Unity 6.3 LTS), template **Universal 2D**.
 - Abrir pelo Unity Hub e carregar a cena `Assets/_Game/Scenes/Game.unity`.
 - Ambiente de desenvolvimento com IA: ver [.Tutorial Unity-VSCode-IA.md](.Tutorial%20Unity-VSCode-IA.md).
+
+
+
+## Escolhas
+
+> **Física 2D: Rigidbody 2D** (e não o 2D Physics Core). É o sistema clássico da Unity, configurado por componentes no Inspector e usado em quase todos os tutoriais. O Physics Core é mais novo, e nesta versão da Unity (6.3) só funciona por código.
