@@ -56,7 +56,7 @@ O jogo fica jogável ao fim de cada passo.
 
 - [x] 1. Criar as pastas e a cena `Game`.
 - [x] 2. Chão + personagem (um quadrado por enquanto) que pula com física.
-- [ ] 3. Um obstáculo que vem da direita, e depois o gerador de obstáculos.
+- [x] 3. Um obstáculo que vem da direita, e depois o gerador de obstáculos.
 - [ ] 4. Bateu → Game Over → tecla para reiniciar.
 - [ ] 5. Pontuação, velocidade aumentando e recorde salvo.
 - [ ] 6. Visual próprio (sprites) e sons.
