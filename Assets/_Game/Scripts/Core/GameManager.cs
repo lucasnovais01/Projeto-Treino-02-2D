@@ -20,8 +20,18 @@ public class GameManager : MonoBehaviour
     // Acesso fácil de qualquer script: GameManager.Instance
     public static GameManager Instance { get; private set; }
 
-    [Tooltip("Quantos pontos o jogador ganha por segundo correndo.")]
+    [Tooltip("Quantos pontos por segundo o jogador ganha quando a velocidade está no valor inicial.")]
     [SerializeField] private float pointsPerSecond = 10f;
+
+    [Header("Velocidade do mundo")]
+    [Tooltip("Velocidade inicial dos obstáculos, em unidades por segundo.")]
+    [SerializeField] private float initialWorldSpeed = 6f;
+
+    [Tooltip("Quanto a velocidade aumenta por segundo.")]
+    [SerializeField] private float worldSpeedIncreasePerSecond = 0.15f;
+
+    [Tooltip("Limite máximo da velocidade dos obstáculos.")]
+    [SerializeField] private float maxWorldSpeed = 14f;
 
     // Avisos para quem quiser saber (a interface, por exemplo).
     public event Action<GameState> StateChanged;
@@ -29,6 +39,7 @@ public class GameManager : MonoBehaviour
 
     public GameState State { get; private set; } = GameState.Menu;
     public int Score => Mathf.FloorToInt(scoreExact);
+    public float CurrentWorldSpeed { get; private set; }
 
     // Posição no Top 5 da última corrida (0 = recorde). -1 = não entrou.
     public int LastRank { get; private set; } = -1;
@@ -47,17 +58,29 @@ public class GameManager : MonoBehaviour
         Instance = null;
     }
 
+    private void OnValidate()
+    {
+        pointsPerSecond = Mathf.Max(0f, pointsPerSecond);
+        initialWorldSpeed = Mathf.Max(0.1f, initialWorldSpeed);
+        worldSpeedIncreasePerSecond = Mathf.Max(0f, worldSpeedIncreasePerSecond);
+        maxWorldSpeed = Mathf.Max(initialWorldSpeed, maxWorldSpeed);
+    }
+
     private void Awake()
     {
         Instance = this;
+        GameFeel.Initialize();
 
         // Time.timeScale vale para o jogo todo e sobrevive ao recarregar a cena,
         // então sempre começamos com o tempo andando normalmente.
         Time.timeScale = 1f;
+        CurrentWorldSpeed = initialWorldSpeed;
     }
 
     private void Start()
     {
+        RuntimePresentation.ApplySceneLook();
+
         if (startPlayingOnLoad)
         {
             startPlayingOnLoad = false;
@@ -82,11 +105,24 @@ public class GameManager : MonoBehaviour
         if (State == GameState.Playing)
         {
             int before = Score;
-            scoreExact += pointsPerSecond * Time.deltaTime;
+            CurrentWorldSpeed = Mathf.MoveTowards(
+                CurrentWorldSpeed,
+                maxWorldSpeed,
+                worldSpeedIncreasePerSecond * Time.deltaTime);
+
+            // Mantém Points Per Second por segundo na velocidade inicial e aumenta
+            // a pontuação conforme o mundo percorre mais unidades por segundo.
+            float pointsPerUnit = pointsPerSecond / initialWorldSpeed;
+            scoreExact += CurrentWorldSpeed * pointsPerUnit * Time.deltaTime;
 
             if (Score != before)
             {
                 ScoreChanged?.Invoke(Score);
+
+                if (Score / 100 > before / 100)
+                {
+                    GameFeel.PlayMilestone();
+                }
             }
         }
 
@@ -121,6 +157,7 @@ public class GameManager : MonoBehaviour
     public void StartGame()
     {
         scoreExact = 0f;
+        CurrentWorldSpeed = initialWorldSpeed;
         LastRank = -1;
         ScoreChanged?.Invoke(0);
         SetState(GameState.Playing);
@@ -144,6 +181,7 @@ public class GameManager : MonoBehaviour
     public void GameOver()
     {
         if (State != GameState.Playing) return;
+        GameFeel.PlayCrash(Camera.main);
         Time.timeScale = 0f; // congela a cena no momento da batida
         LastRank = HighScores.Add(Score);
         SetState(GameState.GameOver);

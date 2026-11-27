@@ -13,11 +13,16 @@ public class PlayerJump : MonoBehaviour
     private Collider2D bodyCollider;
     private ContactFilter2D groundFilter;
     private bool jumpRequested;
+    private bool jumpReleased;
+    private bool wasGrounded;
+    private bool hasGroundState;
+    private PlayerAppearance appearance;
 
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();
         bodyCollider = GetComponent<Collider2D>();
+        appearance = GetComponent<PlayerAppearance>();
 
         // "Chão" é qualquer coisa que encosta EMBAIXO do jogador
         // (uma superfície virada para cima, entre 45° e 135°).
@@ -39,18 +44,47 @@ public class PlayerJump : MonoBehaviour
         {
             jumpRequested = true;
         }
+
+        if (keyboard.spaceKey.wasReleasedThisFrame || keyboard.upArrowKey.wasReleasedThisFrame)
+        {
+            jumpReleased = true;
+        }
     }
 
     private void FixedUpdate()
     {
+        bool grounded = IsGrounded();
+        if (!hasGroundState)
+        {
+            wasGrounded = grounded;
+            hasGroundState = true;
+        }
+
         // O FixedUpdate roda no ritmo da física: é onde mexemos no Rigidbody.
-        if (jumpRequested && IsGrounded())
+        if (jumpRequested && grounded)
         {
             // Mantém a velocidade de lado e troca a de cima pela velocidade do pulo.
             body.linearVelocity = new Vector2(body.linearVelocity.x, jumpVelocity);
+            GameFeel.PlayJump();
+        }
+        else if (jumpReleased && body.linearVelocity.y > 0f)
+        {
+            // Soltar cedo reduz a subida; segurar mantém o pulo mais alto.
+            body.linearVelocity = new Vector2(body.linearVelocity.x, body.linearVelocity.y * 0.5f);
         }
 
         jumpRequested = false;
+        jumpReleased = false;
+
+        if (!wasGrounded && grounded)
+        {
+            if (appearance == null) appearance = GetComponent<PlayerAppearance>();
+            if (appearance != null) appearance.Land();
+            GameFeel.PlayLand();
+            GameFeel.EmitLandingDust(transform.position + Vector3.down * 0.45f);
+        }
+
+        wasGrounded = grounded;
     }
 
     // Está encostando em algo embaixo dos pés?

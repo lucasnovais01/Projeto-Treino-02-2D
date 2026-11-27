@@ -1,4 +1,4 @@
-# NOT a running dinoursar
+# NOT a running dinosaur
 
 > Nome provisório.
 
@@ -7,8 +7,9 @@ Jogo 2D de corrida infinita (*endless runner*) feito na Unity, como projeto de t
 ## Como o jogo funciona
 
 - O personagem fica parado no lado esquerdo da tela, e **o mundo é que anda** para a esquerda, o que dá a sensação de que ele corre.
-- Obstáculos aparecem pela direita, em intervalos aleatórios.
-- O jogador **pula** para desviar. **Bateu, perdeu.**
+- Obstáculos aparecem pela direita, com espaços livres sorteados em distância.
+- O jogador **pula** para desviar; segurar a tecla faz um pulo mais alto. **Bateu, perdeu.**
+- Há quatro formatos de obstáculo, liberados conforme a pontuação. Nuvens e detalhes do chão se movem em velocidades diferentes.
 - A pontuação aumenta com a distância, e **a velocidade sobe aos poucos**. As **5 melhores pontuações** ficam salvas.
 
 ## Controles
@@ -16,7 +17,7 @@ Jogo 2D de corrida infinita (*endless runner*) feito na Unity, como projeto de t
 | Tecla | Ação |
 |---|---|
 | Enter ou Espaço (no menu) | Começar |
-| Espaço ou Seta para cima | Pular |
+| Espaço ou Seta para cima | Pular (segurar para subir mais) |
 | Esc | Pausar / continuar |
 | R | Jogar de novo depois do Game Over |
 
@@ -26,19 +27,22 @@ Os menus também funcionam com o mouse.
 
 ```
 Assets/
-├── _Game/                     ← tudo que é nosso fica aqui
+├── _Game/                     ← todo o conteúdo do jogo fica aqui
 │   ├── Scenes/
 │   │   └── Game.unity
 │   ├── Scripts/
 │   │   ├── Player/
-│   │   │   └── PlayerJump.cs           (pulo e "está no chão?")
+│   │   │   ├── PlayerJump.cs           (pulo e "está no chão?")
+│   │   │   └── PlayerAppearance.cs     (aparência e animação simples do personagem)
 │   │   ├── Obstacles/
 │   │   │   ├── Obstacle.cs             (anda para a esquerda e some ao sair da tela)
-│   │   │   └── ObstacleSpawner.cs      (cria obstáculos de tempos em tempos)
+│   │   │   └── ObstacleSpawner.cs      (cria obstáculos por distância)
 │   │   ├── World/
-│   │   │   └── GroundScroller.cs       (chão que parece infinito)
+│   │   │   ├── GroundScroller.cs       (detalhes do chão que passam em loop)
+│   │   │   └── RuntimePresentation.cs  (cores, nuvens e visuais do protótipo)
 │   │   ├── Core/
 │   │   │   ├── GameManager.cs          (o "chefe": Menu → Jogando → Pausa → Game Over, e os pontos)
+│   │   │   ├── GameFeel.cs             (sons gerados e efeitos de impacto)
 │   │   │   └── HighScores.cs           (guarda o Top 5 no computador)
 │   │   └── UI/
 │   │       └── GameUI.cs               (mostra a tela certa: menu, pontuação, pausa, Game Over)
@@ -73,6 +77,7 @@ Game
 ```
 
 Os obstáculos não ficam na cena: são criados durante o jogo a partir do prefab `Obstacle`.
+Durante a execução, o `RuntimePresentation` também cria a aparência do personagem, as nuvens e os detalhes móveis do chão. O objeto `GameFeel` é criado para controlar os sons e os efeitos.
 
 ### GameManager: o "chefe" do jogo
 
@@ -99,7 +104,12 @@ Menu ──Jogar──► Playing ──Esc──► Paused
 
 ### Pontuação e Top 5
 
-- **Pontuação:** enquanto o estado é `Playing`, o GameManager soma **10 pontos por segundo** (valor *Points Per Second*, ajustável no Inspector do GameManager). A cada ponto novo, avisa a interface (o evento `ScoreChanged`).
+- **Pontuação:** enquanto o estado é `Playing`, o GameManager soma pontos conforme a distância percorrida. Na velocidade inicial, isso equivale a **10 pontos por segundo** (valor ajustável no Inspector); quando o mundo acelera, os pontos também aumentam. A cada ponto novo, avisa a interface (o evento `ScoreChanged`).
+- **Velocidade:** começa em **6 unidades por segundo**, aumenta **0,15 por segundo** e para em **14**. Esses três valores podem ser ajustados no Inspector do GameManager. Todos os obstáculos consultam a velocidade atual, inclusive os que já estão na tela.
+- **Espaçamento:** o gerador sorteia um espaço livre de **7 a 14 unidades** entre as bordas dos obstáculos. Como a distância é percorrida à velocidade atual, eles não ficam mais próximos só porque o jogo acelerou.
+- **Formatos:** baixo (0,8 × 1,2), alto e fino (0,6 × 1,8), largo (2 × 0,9) e duplo (1,6 × 1,2). Os três últimos entram no sorteio aos 75, 200 e 400 pontos; os limites são ajustáveis no Inspector do ObstacleSpawner.
+- **Apresentação:** o personagem tem animação simples, o chão tem detalhes em movimento e as nuvens passam mais devagar ao fundo. Pousos têm squash e poeira; a colisão treme e pisca a tela.
+- **Áudio:** efeitos de pulo, pouso, colisão, botão e marco de 100 pontos, além de uma melodia em loop, são sintetizados pelo código como placeholders. Música e efeitos usam AudioSources separados.
 - **Top 5:** arquivo `Scripts/Core/HighScores.cs`. Usa o **PlayerPrefs**, um armazenamento simples da Unity que fica salvo no computador mesmo depois de fechar o jogo. São 5 "gavetas": `HighScore_0` (1º lugar) até `HighScore_4` (5º lugar).
 - **No Game Over**, a pontuação entra na lista, a lista é ordenada do maior para o menor e cortada em 5. O jogo mostra **"NOVO RECORDE!"** (1º lugar) ou **"Entrou no Top 5"**, e destaca a linha em amarelo.
 - Pontuação zero não entra no Top 5.
@@ -148,12 +158,17 @@ O jogo fica jogável ao fim de cada passo.
 - [x] 2. Chão + personagem (um quadrado por enquanto) que pula com física.
 - [x] 3. Um obstáculo que vem da direita, e depois o gerador de obstáculos.
 - [x] 4. Bateu → Game Over → tecla para reiniciar. Junto: menu (tela inicial, pausa e Game Over), pontuação e Top 5 salvo.
-- [ ] 5. Velocidade aumentando aos poucos.
-- [ ] 6. Visual próprio (sprites) e sons.
+- [x] 5a. Velocidade aumentando aos poucos e pontuação proporcional à distância.
+- [x] 5b. Espaçamento justo entre obstáculos conforme a velocidade.
+- [x] 5c. Tipos variados de obstáculos.
+- [x] 6a. Apresentação flat de protótipo, áudio gerado, parallax e efeitos de jogo.
+- [ ] 6b. Escolher/importar assets finais para substituir os placeholders, se quiser.
 
 ## Assets (arte e som)
 
-Por enquanto o personagem e os obstáculos são formas simples (quadrados). A arte será escolhida depois, em sites gratuitos:
+O protótipo monta os visuais com formas flat em tempo de execução e sintetiza os sons pelo código. Não há pacote externo nesta etapa. Se forem adicionados assets baixados depois, confira a licença e guarde os créditos junto deles.
+
+Fontes gratuitas para escolher assets externos mais tarde:
 
 - **Unity Asset Store** (<https://assetstore.unity.com>): filtrar por **Free** e **2D**.
 - **Kenney** (<https://kenney.nl/assets>): pacotes grátis, licença CC0 (pode usar à vontade).
@@ -183,3 +198,5 @@ Antes de usar qualquer asset, **conferir a licença** (se pode usar de graça e 
 > **Reiniciar recarregando a cena** (e não "zerando" cada coisa à mão). Garante que tudo volta ao estado inicial, sem esquecer nenhum obstáculo ou valor.
 
 > **Pausa com `Time.timeScale = 0`.** Congela física, movimento e pontos de uma vez, enquanto os menus continuam funcionando.
+
+> **Apresentação do passo 6:** Eu usei formas flat e sons gerados no próprio jogo como placeholders, sem instalar pacotes nem depender de licenças externas. Um pacote artístico pode substituir esses visuais depois.

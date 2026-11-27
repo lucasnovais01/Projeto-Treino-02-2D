@@ -48,6 +48,13 @@ public class GameUI : MonoBehaviour
         retryButton.onClick.AddListener(game.Restart);
         gameOverMenuButton.onClick.AddListener(game.GoToMenu);
 
+        playButton.onClick.AddListener(GameFeel.PlayButton);
+        quitButton.onClick.AddListener(GameFeel.PlayButton);
+        resumeButton.onClick.AddListener(GameFeel.PlayButton);
+        pauseMenuButton.onClick.AddListener(GameFeel.PlayButton);
+        retryButton.onClick.AddListener(GameFeel.PlayButton);
+        gameOverMenuButton.onClick.AddListener(GameFeel.PlayButton);
+
         // Passa a escutar os avisos do GameManager.
         game.StateChanged += ShowScreenFor;
         game.ScoreChanged += UpdateScore;
